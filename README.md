@@ -1,73 +1,119 @@
-# Welcome to your Lovable project
+# APP Service
 
-## Project info
+## Visão geral
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+O **APP Service** é um aplicativo mobile-first para gestão de serviços de limpeza e inspeção, com foco em:
 
-## How can I edit this code?
+- login por telefone para colaboradores;
+- leitura de QR code para iniciar serviços;
+- preenchimento de checklists por setor;
+- registro de ocorrências e fotos;
+- histórico de serviços concluídos;
+- painel administrativo para gestão de checklists, locais, usuários e modelos reutilizáveis.
 
-There are several ways of editing your application.
+A interface é construída com **React + TypeScript + Vite**, estilizada com **Tailwind CSS** e componentes **shadcn/ui**.
 
-**Use Lovable**
+## Principais funcionalidades
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
+### Colaborador
 
-Changes made via Lovable will be committed automatically to this repo.
+- login com telefone cadastrado;
+- escaneamento de QR code do local;
+- início e finalização de serviço;
+- preenchimento do checklist do serviço;
+- visualização do histórico diário e tempo médio de execução;
+- registro de ocorrências relacionadas ao serviço.
 
-**Use your preferred IDE**
+### Administrador
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+- dashboard com métricas e visão geral do uso;
+- gerenciamento de usuários;
+- criação e edição de checklists e setores;
+- gerenciamento de locais e QR codes;
+- criação de modelos reutilizáveis de setores.
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+## Arquitetura
 
-Follow these steps:
+- **Frontend:** React, TypeScript, Vite, React Router, Tailwind CSS
+- **UI:** shadcn/ui, Radix UI, Recharts, Sonner, Lucide React
+- **Backend / dados:** Supabase (`@supabase/supabase-js`)
+- **Autenticação:** fluxo customizado com `localStorage` em `src/contexts/AuthContext.tsx`
+- **PWA:** manifest e assets em `public/`
 
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
+A documentação detalhada da estrutura está em [STRUCTURE.md](STRUCTURE.md).
 
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
+## Como rodar localmente
 
-# Step 3: Install the necessary dependencies.
-npm i
+### 1. Instalar dependências
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
+```bash
+npm install
+```
+
+### 2. Configurar variáveis de ambiente
+
+O projeto já inclui um `.env` com os valores de conexão do Supabase. Se quiser reutilizar o mesmo ambiente, basta manter o arquivo.
+
+Variáveis esperadas:
+
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_PUBLISHABLE_KEY`
+- `VITE_SUPABASE_PROJECT_ID`
+
+### 3. Iniciar o servidor de desenvolvimento
+
+```bash
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+A aplicação ficará disponível em `http://localhost:5173`.
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+## Scripts disponíveis
 
-**Use GitHub Codespaces**
+```bash
+npm run dev
+npm run build
+npm run preview
+npm run test
+npm run lint
+```
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+## Fluxo de autenticação
 
-## What technologies are used for this project?
+A autenticação não usa o `Supabase Auth` diretamente. O fluxo atual é:
 
-This project is built with:
+1. o usuário informa telefone ou credenciais de admin na tela de login;
+2. o app consulta a tabela `profiles` no Supabase;
+3. o contexto de autenticação grava o usuário em `localStorage` via `app_user`.
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+As rotas principais são:
 
-## How can I deploy this project?
+- `/` → redireciona para a tela de login
+- `/admin` → dashboard administrativo
+- `/admin/users` → usuários
+- `/admin/checklists` → checklists
+- `/admin/locations` → locais
+- `/user` → histórico de serviços
+- `/user/new-service` → início de novo serviço
 
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
+## Banco de dados
 
-## Can I connect a custom domain to my Lovable project?
+A pasta `supabase/migrations` contém as migrations do projeto, incluindo:
 
-Yes, you can!
+- `profiles`, `user_roles`, `checklists`, `checklist_spaces`, `checklist_items`
+- `locations`
+- `services`
+- `service_issue_reports`
+- `space_templates`
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+O cliente Supabase é gerado em `src/integrations/supabase/client.ts` e os tipos em `src/integrations/supabase/types.ts`.
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+## Observações importantes
+
+- O app salva a sessão no `localStorage`, então o login persiste no navegador.
+- O fluxo do QR code e o estado dos serviços são lidos/atualizados com o contexto de dados em `src/contexts/DataContext.tsx`.
+- O README base de template do Lovable foi substituído por uma documentação alinhada ao comportamento atual do projeto.
+
+## Suporte
+
+Se precisar atualizar a documentação novamente, altere o README e/ou o [STRUCTURE.md](STRUCTURE.md) e envie as mudanças para o GitHub.

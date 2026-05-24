@@ -1,76 +1,60 @@
 # Estrutura do Projeto — Sistema App-Service
 
-## Visão Geral
+## Visão geral
 
-Aplicativo mobile-first para gestão de serviços de limpeza com checklists, QR codes e relatórios.
+Aplicativo mobile-first para gestão de serviços de limpeza e inspeção com checklists, QR codes, histórico de serviços e painel administrativo.
 
 - **Frontend:** React + TypeScript + Vite
 - **Estilo:** Tailwind CSS + shadcn/ui
-- **Backend:** Supabase (PostgreSQL, RLS)
-- **Autenticação:** Custom auth via `profiles` + `localStorage` (sem Supabase Auth)
+- **Dados:** Supabase
+- **Autenticação:** fluxo customizado com `localStorage` e consulta à tabela `profiles`
 
----
-
-## Estrutura de Diretórios
+## Estrutura de diretórios
 
 ```
 .
-├── public/                          # Assets estáticos (favicon, manifest, PWA)
-│
+├── public/                          # Assets estáticos, manifest, PWA
 ├── supabase/
 │   ├── config.toml                  # Configuração do Supabase local
 │   └── migrations/                  # Migrations SQL
-│       ├── 20260227195846_...sql    # Tabelas base: profiles, user_roles, checklists, locations, services
-│       ├── 20260520_add_...sql      # checklist_spaces + checklist_items.type
-│       ├── 20260521_add_...sql      # service_issue_reports
-│       └── 20260522_add_...sql      # space_templates
-│
 ├── src/
 │   ├── components/
-│   │   ├── ui/                      # shadcn/ui components
-│   │   ├── MobileLayout.tsx         # Layout principal com header, footer, nav
+│   │   ├── ui/                      # Componentes shadcn/ui
+│   │   ├── MobileLayout.tsx         # Layout principal com header/footer/nav
 │   │   ├── NavLink.tsx              # Link de navegação estilizado
-│   │   ├── QRScanner.tsx            # Leitor de QR code (html5-qrcode)
+│   │   ├── QRScanner.tsx            # Leitor de QR code
 │   │   └── StatCard.tsx             # Card de estatística
-│   │
 │   ├── contexts/
-│   │   ├── AuthContext.tsx           # Contexto de autenticação custom (login/logout/role)
-│   │   └── DataContext.tsx           # Contexto de dados: CRUD checklists, locations, services, etc.
-│   │
+│   │   ├── AuthContext.tsx          # Sessão customizada e role atual
+│   │   └── DataContext.tsx          # CRUD de checklists, locais, serviços e templates
 │   ├── hooks/
-│   │   ├── use-mobile.tsx           # Hook para detectar mobile
-│   │   └── use-toast.ts             # Hook de toast notifications
-│   │
+│   │   ├── use-mobile.tsx           # Detecção de mobile
+│   │   └── use-toast.ts              # Notificações
 │   ├── integrations/supabase/
-│   │   ├── client.ts                # Cliente Supabase (anon key)
-│   │   └── types.ts                 # Tipos gerados do banco
-│   │
+│   │   ├── client.ts                # Cliente Supabase
+│   │   └── types.ts                 # Tipos gerados
 │   ├── lib/
-│   │   └── utils.ts                 # Utilitários (cn, etc.)
-│   │
+│   │   └── utils.ts                 # Utilitários
 │   ├── pages/
-│   │   ├── Index.tsx                # Página inicial (redireciona)
-│   │   ├── Login.tsx                # Login custom (busca por phone em profiles)
+│   │   ├── Index.tsx                # Redireciona para login ou área do usuário
+│   │   ├── Login.tsx                # Tela de autenticação customizada
 │   │   ├── NotFound.tsx             # 404
 │   │   ├── admin/
-│   │   │   ├── AdminChecklists.tsx  # CRUD checklists + gerenciamento de modelos de setores
-│   │   │   ├── AdminDashboard.tsx   # Dashboard admin com gráficos
-│   │   │   ├── AdminLocations.tsx   # CRUD locais
-│   │   │   └── AdminUsers.tsx       # CRUD usuários
+│   │   │   ├── AdminChecklists.tsx  # CRUD de checklists
+│   │   │   ├── AdminDashboard.tsx   # Dashboard administrativo
+│   │   │   ├── AdminLocations.tsx   # CRUD de locais
+│   │   │   └── AdminUsers.tsx       # Gerenciamento de usuários
 │   │   └── user/
-│   │       ├── UserNewService.tsx   # Iniciar serviço (leitura QR code)
-│   │       └── UserServices.tsx     # Listar e finalizar serviços
-│   │
+│   │       ├── UserNewService.tsx   # Início de serviços e leitura de QR
+│   │       └── UserServices.tsx     # Histórico e detalhes de serviços
 │   ├── test/
 │   │   ├── example.test.ts
 │   │   └── setup.ts
-│   │
 │   ├── App.tsx                      # Rotas e providers
 │   ├── App.css                      # Estilos globais
 │   ├── index.css                    # Tailwind directives
 │   └── main.tsx                     # Entry point
-│
-├── .env                             # Variáveis Supabase
+├── .env                             # Variáveis do Supabase
 ├── package.json
 ├── vite.config.ts
 ├── tailwind.config.ts
@@ -79,64 +63,58 @@ Aplicativo mobile-first para gestão de serviços de limpeza com checklists, QR 
 └── vitest.config.ts
 ```
 
----
+## Autenticação
 
-## Banco de Dados (Supabase)
+- A aplicação **não usa o Supabase Auth** diretamente.
+- O login do colaborador consulta a tabela `profiles` pelo telefone.
+- O login do administrador consulta `profiles` por nome ou telefone e compara a senha informada.
+- O usuário autenticado é persistido em `localStorage` em `app_user`.
+- O estado de role é lido de `AuthContext` e usado para habilitar rotas administrativas.
 
-### Tabelas
+## Banco de dados
 
-| Tabela | Descrição |
-|--------|-----------|
-| `profiles` | Usuários (id, name, phone, role, created_at) |
-| `user_roles` | Roles por usuário (user_id, role) — usado apenas pela função `has_role` |
-| `checklists` | Modelos de checklist (id, name, created_at) |
-| `checklist_spaces` | Setores dentro de um checklist (id, checklist_id, name, sort_order) |
-| `checklist_items` | Itens de um setor (id, space_id, text, type, sort_order) |
-| `locations` | Locais com QR code (id, name, address, qr_code_start, qr_code_end) |
-| `services` | Serviços realizados (id, user_id, location_id, checklist_id, start_time, end_time, checklist_responses, status) |
-| `service_issue_reports` | Ocorrências reportadas em serviços (id, service_id, description, photo_url, created_at) |
-| `space_templates` | Modelos reutilizáveis de setores (id, name, items JSONB, created_at) |
+As migrations em `supabase/migrations` definem as tabelas principais e o esquema de dados utilizado pela aplicação.
 
-### RLS (Row Level Security)
+### Tabelas principais
 
-- Desativado em `space_templates` (controle via UI — apenas admin tem acesso às páginas de admin)
-- Demais tabelas usam policies com `has_role(auth.uid(), 'admin')` — funcionam via Supabase Auth
+| Tabela                  | Descrição                                |
+| ----------------------- | ---------------------------------------- |
+| `profiles`              | Usuários e metadados de autenticação     |
+| `user_roles`            | Papéis por usuário                       |
+| `checklists`            | Modelos de checklist                     |
+| `checklist_spaces`      | Setores de um checklist                  |
+| `checklist_items`       | Itens de cada setor                      |
+| `locations`             | Locais com código QR                     |
+| `services`              | Serviços iniciados e concluídos          |
+| `service_issue_reports` | Ocorrências registradas em serviços      |
+| `space_templates`       | Reutilização de setores entre checklists |
 
-### Autenticação
-
-- **Não usa** Supabase Auth
-- Login busca por `phone` na tabela `profiles`
-- Sessão mantida em `localStorage` (`app_user`)
-- Controle de role via `profiles.role` (admin/user)
-
----
-
-## Fluxos Principais
+## Fluxos principais
 
 ### Admin
-1. Gerencia checklists → setores → itens
-2. Cria modelos de setores reutilizáveis
-3. Gerencia locais com QR codes
-4. Visualiza dashboard com métricas
-5. Gerencia usuários
 
-### User (prestador)
-1. Faz login com telefone
-2. Escaneia QR code do local → inicia serviço
-3. Preenche checklist do serviço
-4. Finaliza serviço
-5. Visualiza histórico
+1. Gerencia checklists, setores e itens.
+2. Cria modelos reutilizáveis de setores.
+3. Administra locais e QR codes.
+4. Visualiza dashboard com métricas.
+5. Gerencia usuários.
 
----
+### Colaborador
+
+1. Faz login com telefone.
+2. Escaneia o QR code do local.
+3. Inicia serviço e preenche o checklist.
+4. Finaliza o serviço.
+5. Consulta o histórico diário.
 
 ## Tecnologias
 
 - React 18 + TypeScript
 - Vite 6
-- Tailwind CSS 4
-- shadcn/ui (Radix primitives)
-- Recharts (gráficos)
-- html5-qrcode (leitor QR)
-- html2canvas (exportar imagem)
-- Sonner (toast notifications)
-- Lucide React (ícones)
+- Tailwind CSS 3
+- shadcn/ui
+- Recharts
+- html5-qrcode
+- html2canvas
+- Sonner
+- Lucide React
